@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0e1120">
+  <meta name="description" content="תפוס את הפירות: משחק דפדפן קצר עם לוח מובילים משותף.">
+  <title>Catch the Fruit · תפוס את הפירות</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='36' r='22' fill='%23ef4444'/%3E%3Cpath d='M32 14c2-6 8-9 13-8-1 6-6 10-13 8z' fill='%2334d399'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <!-- Start screen -->
+  <section id="screen-start" class="screen screen--active" aria-labelledby="start-title">
+    <div class="card">
+      <header class="brand">
+        <p class="brand__eyebrow" dir="ltr">Catch the Fruit</p>
+        <h1 id="start-title" class="brand__title">תפוס את הפירות</h1>
+        <p class="brand__lead">הזיזו את הסל, תפסו כמה שיותר פירות, והתרחקו מהפצצות.</p>
+      </header>
+
+      <ul class="legend" aria-label="מקרא">
+        <li class="legend__item">
+          <canvas class="legend__icon" data-icon="fruit" width="44" height="44" aria-hidden="true"></canvas>
+          <span class="legend__text"><strong>פרי</strong><span>נקודה אחת</span></span>
+        </li>
+        <li class="legend__item">
+          <canvas class="legend__icon" data-icon="gold" width="44" height="44" aria-hidden="true"></canvas>
+          <span class="legend__text"><strong>פרי זהב</strong><span>5 נקודות</span></span>
+        </li>
+        <li class="legend__item">
+          <canvas class="legend__icon" data-icon="bomb" width="44" height="44" aria-hidden="true"></canvas>
+          <span class="legend__text"><strong>פצצה</strong><span>סוף המשחק</span></span>
+        </li>
+      </ul>
+
+      <ul class="rules">
+        <li>יש לכם 3 חיים. כל פרי שנופל לרצפה מוריד חיים אחד.</li>
+        <li>כל 15 שניות הקצב עולה.</li>
+        <li>שליטה בעכבר, בגרירת אצבע או בחצים. <kbd>P</kbd> להשהיה, <kbd>M</kbd> להשתקה.</li>
+      </ul>
+
+      <form id="start-form" class="start-form" novalidate>
+        <label for="nickname" class="field-label">כינוי</label>
+        <input id="nickname" name="nickname" class="field" type="text" dir="auto"
+               minlength="2" maxlength="16" autocomplete="nickname" spellcheck="false"
+               placeholder="2–16 תווים" required>
+        <p id="nickname-error" class="field-error" role="alert" hidden></p>
+        <p class="privacy-note">נשמרים רק הכינוי והשיא שלכם. אין צורך בהרשמה.</p>
+        <div class="actions">
+          <button type="submit" class="btn btn--primary">התחל משחק</button>
+          <button type="button" class="btn btn--ghost" data-action="show-board">לוח מובילים</button>
+        </div>
+      </form>
+
+      <p id="conn-status" class="conn" data-state="connecting" aria-live="polite">מתחבר לשרת…</p>
+    </div>
+  </section>
+
+  <!-- Game screen -->
+  <section id="screen-game" class="screen screen--game" aria-label="משחק">
+    <canvas id="game-canvas" aria-label="לוח המשחק"></canvas>
+    <div class="hud">
+      <div class="hud__stats">
+        <div class="hud__stat">
+          <span class="hud__label">ניקוד</span>
+          <span id="hud-score" class="hud__value">0</span>
+        </div>
+        <div class="hud__stat">
+          <span class="hud__label">רמה</span>
+          <span id="hud-level" class="hud__value">1</span>
+        </div>
+        <div class="hud__stat">
+          <span class="hud__label">חיים</span>
+          <span id="hud-lives" class="hud__lives" aria-label="3 חיים"></span>
+        </div>
+      </div>
+      <div class="hud__buttons">
+        <button type="button" class="icon-btn" data-action="toggle-mute" aria-label="השתקה" aria-pressed="false">
+          <svg class="icon icon--sound" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="icon__waves" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none"/></svg>
+          <svg class="icon icon--muted" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 9l5 6M21 9l-5 6" fill="none"/></svg>
+        </button>
+        <button type="button" class="icon-btn" data-action="pause" aria-label="השהיה">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+        </button>
+      </div>
+    </div>
+    <p id="level-toast" class="level-toast" aria-live="polite"></p>
+
+    <!-- Pause overlay -->
+    <div id="overlay-pause" class="overlay" hidden>
+      <div class="card card--small" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+        <h2 id="pause-title">המשחק מושהה</h2>
+        <div class="actions actions--stack">
+          <button type="button" class="btn btn--primary" data-action="resume">המשך</button>
+          <button type="button" class="btn btn--ghost" data-action="quit">חזרה לתפריט</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Game over screen -->
+  <section id="screen-over" class="screen" aria-labelledby="over-title">
+    <div class="card card--small">
+      <h2 id="over-title">המשחק נגמר</h2>
+      <p id="over-reason" class="muted"></p>
+      <div class="result">
+        <span class="result__label">הניקוד שלך</span>
+        <span id="over-score" class="result__score">0</span>
+        <span id="over-record" class="badge" hidden>שיא חדש!</span>
+      </div>
+      <p class="muted">השיא האישי: <strong id="over-best">—</strong></p>
+      <p id="over-save" class="save-status" aria-live="polite"></p>
+      <div class="actions actions--stack">
+        <button type="button" class="btn btn--primary" data-action="play-again">שחק שוב</button>
+        <button type="button" class="btn btn--ghost" data-action="show-board">לוח מובילים</button>
+        <button type="button" class="btn btn--text" data-action="home">חזרה למסך הפתיחה</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Leaderboard screen -->
+  <section id="screen-board" class="screen" aria-labelledby="board-title">
+    <div class="card">
+      <h2 id="board-title">לוח מובילים</h2>
+      <p class="muted">עשרת השיאים הגבוהים ביותר</p>
+      <p id="board-status" class="board-status" aria-live="polite"></p>
+      <ol id="board-list" class="board"></ol>
+      <div class="actions">
+        <button type="button" class="btn btn--primary" data-action="play-again">שחק</button>
+        <button type="button" class="btn btn--ghost" data-action="refresh-board">רענון</button>
+        <button type="button" class="btn btn--text" data-action="home">חזרה</button>
+      </div>
+    </div>
+  </section>
+</body>
+</html>
