@@ -1,0 +1,20 @@
+# Secrets: never commit service-account keys or env files.
+# The deploy key lives only in GitHub Secrets (FIREBASE_SERVICE_ACCOUNT).
+*service-account*.json
+*serviceAccount*.json
+*-firebase-adminsdk-*.json
+.env*
+
+# Firebase CLI / emulator output
+.firebase/
+*-debug.log
+firebase-debug.log*
+firestore-debug.log*
+ui-debug.log*
+
+# Tooling and OS
+node_modules/
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

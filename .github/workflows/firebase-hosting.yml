@@ -1,0 +1,55 @@
+name: Deploy to Firebase Hosting
+
+# Runs the secret check on every push and pull request.
+# Deploys to the live site only on push to main or when started by hand on main.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: firebase-hosting-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Check repo for secrets
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fail if a service-account key was committed
+        run: |
+          found=$(git grep -lE '"private_key"|"type": *"service_account"' -- . ':!.github/workflows/' || true)
+          if [ -n "$found" ]; then
+            echo "::error::Service-account key found in the repo. Remove it and rotate the key:"
+            echo "$found"
+            exit 1
+          fi
+          echo "No service-account keys found."
+
+  deploy:
+    name: Deploy to live channel
+    needs: check
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check that the deploy secret exists
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$SA" ]; then
+            echo "::error::Missing secret FIREBASE_SERVICE_ACCOUNT. See README (deploy setup)."
+            exit 1
+          fi
+
+      - uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          channelId: live
+          projectId: catch-the-fruit-32182
